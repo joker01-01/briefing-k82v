@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>内部查阅 · 项目研判</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#eef4f2;color:#123c37;font:16px/1.6 system-ui;padding:22px}main{background:white;width:min(410px,100%);border-radius:18px;box-shadow:0 16px 60px #103e3d12;overflow:hidden}
+header{background:#103e3d;color:white;padding:27px 30px;position:relative;overflow:hidden}svg{position:absolute;right:0;bottom:0;width:46%}small{font-size:14px;color:#a5dfce;letter-spacing:3px}h1{font-size:25px;margin:4px 0;position:relative}
+form{padding:28px 30px}label{font-weight:600}input,button{font:inherit;border-radius:9px;width:100%;padding:11px 12px}input{margin:9px 0 18px;border:1px solid #bdceca;color:inherit}button{border:0;background:#087463;color:white;font-weight:600;cursor:pointer}button:hover{background:#065c4f}input:focus-visible{outline:2px solid #128a77}p{font-size:14px;color:#627a74;margin:17px 0 0}p[role]{color:#9b361d;margin:0 0 13px}
+</style></head><body><main>
+<header><svg viewBox="0 0 190 132" aria-hidden="true"><circle cx="131" cy="57" r="24" fill="#ffe1aa"/><path fill="#40827a" d="M0 132 65 53 98 77 147 40 190 72V132"/><path fill="#255f57" d="M0 132 82 79 115 91 190 49V132"/><path fill="#194c49" d="M0 132 120 98 190 116V132"/></svg>
+<small>内部查阅</small><h1>招标项目研判</h1></header>
+<form id="access" autocomplete="off"><label for="pwd">访问密码</label>
+<input id="pwd" type="password" autocomplete="off" autocapitalize="none" placeholder="请输入共享密码" required maxlength="128">
+<p role="alert" id="error" hidden></p>
+<button id="enter">查看项目</button>
+<p>密码只在本机解锁，请勿向无关人员转发。</p>
+<noscript>请使用支持 JavaScript 的浏览器打开。</noscript>
+</form></main>
+<script>
+(async function(){
+ const parcel=null;
+ const error=document.getElementById('error'),input=document.getElementById('pwd'),button=document.getElementById('enter');
+ function warn(msg){error.textContent=msg;error.hidden=false}
+ const access=document.getElementById('access');
+ access.onsubmit=async e=>{
+  e.preventDefault();
+  if(!parcel)return warn('正在准备首份数据，请稍后打开。');
+  if(!window.crypto || !window.crypto.subtle)return warn('当前浏览器不支持安全解锁，请用手机系统浏览器打开本页。');
+  button.disabled=true;button.textContent='正在解锁…';error.hidden=true;
+  const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+  let page;
+  try{
+   const api=window.crypto.subtle;
+   const material=await api.importKey('raw',new TextEncoder().encode(input.value.trim()),'PBKDF2',false,['deriveKey']);
+   const key=await api.deriveKey({name:'PBKDF2',salt:bytes(parcel.salt),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
+   page=new TextDecoder().decode(await api.decrypt({name:'AES-GCM',iv:bytes(parcel.iv)},key,bytes(parcel.data)));
+  }catch(err){
+   warn(err.name==='OperationError'?'密码不正确或页面不完整，请重新输入。':'当前浏览器无法解锁，请使用手机系统浏览器。');
+   button.disabled=false;button.textContent='查看项目';input.select();return;
+  }
+  input.value='';
+  document.open();document.write(page);document.close();
+ };
+})();
+</script></body></html>
